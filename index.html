@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visor de Intervenciones Geoespaciales - Toroto</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    /* El mapa debe tener un alto definido */
+    #map {
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Panel de información flotante */
+    .info-panel {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: rgba(255, 255, 255, 0.95);
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      z-index: 1000;
+      /* Para que quede sobre el mapa */
+      width: 300px;
+      border-left: 5px solid #2ecc71;
+    }
+
+    .info-panel h2 {
+      margin-top: 0;
+      font-size: 1.2rem;
+      color: #333;
+    }
+
+    .info-panel p {
+      font-size: 0.9rem;
+      color: #666;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="info-panel">
+    <h2>Centro de Comando Espacial</h2>
+    <p>Visualización de intervenciones y zonas de prueba.</p>
+    <p><small>Coordenadas base: 20.700, -103.320</small></p>
+  </div>
+
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <script>
+    // 1. Inicializar el mapa centrado en las coordenadas de prueba
+    const map = L.map('map').setView([20.700, -103.320], 14);
+
+    // 2. Cargar las "tiles" (las imágenes del mapa base) desde OpenStreetMap
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(map);
+
+    // 3. DATOS SIMULADOS (Mockup) 
+    // En producción, esto vendría de tu FastAPI mediante un fetch()
+
+    // --- Puntos (Intervenciones) ---
+    const intervenciones = [
+      { id: "INT-001", lat: 20.701, lon: -103.321, type: "Reforestación", status: "Activo" },
+      { id: "INT-002", lat: 20.695, lon: -103.315, type: "Muestreo Suelo", status: "Completado" },
+      { id: "INT-003", lat: 20.708, lon: -103.328, type: "Inspección", status: "Pendiente" }
+    ];
+
+    // Añadir marcadores al mapa
+    intervenciones.forEach(inv => {
+      const marker = L.marker([inv.lat, inv.lon]).addTo(map);
+
+      // Crear el contenido del Popup al hacer clic
+      const popupContent = `
+                <strong>ID: ${inv.id}</strong><br>
+                <b>Tipo:</b> ${inv.type}<br>
+                <b>Estado:</b> ${inv.status}<br>
+                <b>Coords:</b> ${inv.lat}, ${inv.lon}
+            `;
+      marker.bindPopup(popupContent);
+    });
+
+    // --- Polígonos (Zonas de Área) ---
+    const zonaCoords = [
+      [20.710, -103.330],
+      [20.710, -103.310],
+      [20.690, -103.310],
+      [20.690, -103.330]
+    ];
+
+    // Dibujar el polígono
+    const zonaPoligono = L.polygon(zonaCoords, {
+      color: '#27ae60',       // Borde
+      fillColor: '#2ecc71',   // Relleno
+      fillOpacity: 0.2        // Transparencia
+    }).addTo(map);
+
+    zonaPoligono.bindPopup("<b>Zona de Conservación A</b><br>Área de prueba.");
+
+    /* ==============================================================
+       CÓMO INTEGRARLO CON TU FASTAPI (Para la prueba):
+       ==============================================================
+       En un entorno real, sustituirías el bloque de intervenciones por algo así:
+
+       fetch('http://localhost:8000/api/interventions/radius?lat=20.700&lon=-103.320&radius_km=5')
+         .then(response => response.json())
+         .then(data => {
+             data.interventions.forEach(inv => {
+                 L.marker([inv.lat, inv.lon]).addTo(map)
+                  .bindPopup(`Intervención: ${inv.subtype}`);
+             });
+         });
+    ============================================================== */
+  </script>
+</body>
+
+</html>
